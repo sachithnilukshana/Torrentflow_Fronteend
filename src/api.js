@@ -1,6 +1,13 @@
-// Empty in local development: Vite proxies /api to localhost:3000.
-// Set VITE_API_BASE_URL to the Render backend URL in a Vercel deployment.
-export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+// In local development, Vite proxies /api to localhost:3000.
+// In Vercel deployment, VITE_API_BASE_URL is set to your deployed backend (e.g. https://your-backend.onrender.com).
+function resolveApiBaseUrl() {
+  const envUrl = import.meta.env.VITE_API_BASE_URL;
+  if (!envUrl) return '/api';
+  const clean = envUrl.replace(/\/$/, '');
+  return clean.endsWith('/api') ? clean : `${clean}/api`;
+}
+
+export const BASE_URL = resolveApiBaseUrl();
 
 export function getToken() {
   return localStorage.getItem('torrentflow_token') || '';
@@ -100,6 +107,8 @@ export const api = {
   getMovie: (id) => request(`/movies/${encodeURIComponent(id)}`),
   findMovieByHash: (hash) => request(`/movies/by-hash/${encodeURIComponent(hash)}`),
   getMoviePlayback: (id) => request(`/movies/${encodeURIComponent(id)}/playback`).then((data) => ({ ...data, ...data })),
+  getPublicWatchMovie: (accessKey) =>
+    request(`/public/watch/${encodeURIComponent(accessKey)}`).then((data) => data.movie || data),
 
   getBackblazeB2Settings: () => request('/backblazeB2/settings'),
 

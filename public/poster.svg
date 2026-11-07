@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1b2b"/><stop offset=".6" stop-color="#0a0d16"/><stop offset="1" stop-color="#150b1f"/></linearGradient>
+    <radialGradient id="r" cx=".72" cy=".35" r=".5"><stop offset="0" stop-color="#2fb7ff" stop-opacity=".35"/><stop offset="1" stop-color="#2fb7ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#g)"/><rect width="1280" height="720" fill="url(#r)"/>
+  <g fill="none" stroke="#2fb7ff" stroke-opacity=".22" stroke-width="2">
+    <path d="M0 520c160-90 320-90 480 0s320 90 480 0 240-60 320-20"/><path d="M0 560c160-90 320-90 480 0s320 90 480 0 240-60 320-20"/><path d="M0 600c160-90 320-90 480 0s320 90 480 0 240-60 320-20"/>
+  </g>
+  <text x="80" y="620" font-family="Georgia,serif" font-size="84" fill="#f4f6fa" font-weight="700">Signal Test</text>
+  <text x="84" y="660" font-family="ui-sans-serif,system-ui,sans-serif" font-size="26" fill="#98a0b3">A 20-second clip generated for the TorrentFlow Player demo</text>
+</svg>

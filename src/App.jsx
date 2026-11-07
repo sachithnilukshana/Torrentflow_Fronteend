@@ -3,6 +3,7 @@ import { getToken, setToken, api } from './api';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import MoviePlayer from './components/MoviePlayer';
+import WatchPortal from './components/WatchPortal';
 import { Loader2 } from 'lucide-react';
 import './styles.css';
 
@@ -10,6 +11,14 @@ export default function App() {
   const [token, setCurrentToken] = useState(getToken());
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showLogin, setShowLogin] = useState(false);
+  const [viewMode, setViewMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const hasKey = params.has('key') || params.has('hash');
+    const p = window.location.pathname.toLowerCase();
+    const isCinema = p.startsWith('/torrentflowcinema') || p.startsWith('/torrenflowcinema') || p.startsWith('/watch') || p.startsWith('/cinema');
+    return hasKey || isCinema || !getToken() ? 'watch' : 'admin';
+  });
 
   useEffect(() => {
     async function verifyAuth() {
@@ -38,12 +47,16 @@ export default function App() {
   const handleLoginSuccess = (newToken, authUser) => {
     setCurrentToken(newToken);
     setUser(authUser);
+    setShowLogin(false);
+    setViewMode('admin');
   };
 
   const handleLogout = () => {
     setToken(null);
     setCurrentToken(null);
     setUser(null);
+    setShowLogin(false);
+    setViewMode('watch');
   };
 
   if (loading) {
@@ -57,13 +70,41 @@ export default function App() {
     );
   }
 
-  if (!token || !user) {
-    return <Login onLoginSuccess={handleLoginSuccess} />;
-  }
-
+  // Direct internal player route for legacy admin catalogue
   const movieMatch = window.location.pathname.match(/^\/movies\/([^/]+)$/);
   if (movieMatch) return <MoviePlayer movieId={decodeURIComponent(movieMatch[1])} />;
 
-  return <Dashboard user={user} onLogout={handleLogout} />;
-}
+  // If user clicked Admin Login and is not yet authenticated
+  if (showLogin && (!token || !user)) {
+    return <Login onLoginSuccess={handleLoginSuccess} onCancel={() => setShowLogin(false)} />;
+  }
 
+  // If user is authenticated as Admin and is in admin mode
+  if (token && user && viewMode === 'admin') {
+    return (
+      <Dashboard
+        user={user}
+        onLogout={handleLogout}
+        onSwitchToWatch={() => {
+          const url = new URL(window.location.href);
+          url.pathname = '/torrentflowcinema';
+          window.history.pushState({}, '', url.toString());
+          setViewMode('watch');
+        }}
+      />
+    );
+  }
+
+  // Public Movie Watch Portal (Default view for public and key holders)
+  return (
+    <WatchPortal
+      onGoToAdmin={() => {
+        if (token && user) {
+          setViewMode('admin');
+        } else {
+          setShowLogin(true);
+        }
+      }}
+    />
+  );
+}

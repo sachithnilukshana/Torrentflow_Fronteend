@@ -15,7 +15,8 @@ export function connectSocket(token = null, callbacks = {}) {
   }
 
   // Local development uses Vite's proxy; Vercel builds target Render directly.
-  const socketUrl = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_BASE_URL || '/';
+  const rawApi = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/api\/?$/, '');
+  const socketUrl = import.meta.env.VITE_SOCKET_URL || rawApi || '/';
   socket = io(socketUrl, {
     auth: {
       token: authToken

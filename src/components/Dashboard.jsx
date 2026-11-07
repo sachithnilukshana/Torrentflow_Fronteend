@@ -35,7 +35,7 @@ function formatSpeed(bytesPerSec) {
   return `${formatBytes(bytesPerSec)}/s`;
 }
 
-export default function Dashboard({ user, onLogout }) {
+export default function Dashboard({ user, onLogout, onSwitchToWatch }) {
   const [activeTab, setActiveTab] = useState('torrents'); // 'torrents' | 'backblazeB2' | 'system'
   const [torrents, setTorrents] = useState([]);
   const [stats, setStats] = useState({
@@ -177,6 +177,19 @@ export default function Dashboard({ user, onLogout }) {
             <span className={`status-dot ${socketConnected ? 'online' : 'offline'}`} />
             <span>{socketConnected ? 'Realtime Connected' : 'Connecting...'}</span>
           </div>
+
+          {onSwitchToWatch && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onSwitchToWatch}
+              title="Switch to Public Cinema Watch Portal"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Play size={14} />
+              <span>Watch Portal</span>
+            </button>
+          )}
 
           <div className="user-pill">
             <span>{user?.username || 'Admin'}</span>

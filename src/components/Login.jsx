@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Shield, Lock, User, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 import api, { setToken } from '../api';
 
-export default function Login({ onLoginSuccess }) {
+export default function Login({ onLoginSuccess, onCancel }) {
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -114,6 +114,26 @@ export default function Login({ onLoginSuccess }) {
               </>
             )}
           </button>
+
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#60a5fa',
+                cursor: 'pointer',
+                marginTop: '1rem',
+                width: '100%',
+                textAlign: 'center',
+                fontSize: '0.9rem',
+                fontWeight: 500
+              }}
+            >
+              ← Back to Movie Watch Portal
+            </button>
+          )}
         </form>
       </div>
     </div>

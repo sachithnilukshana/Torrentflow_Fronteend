@@ -187,7 +187,7 @@ export default function Dashboard({ user, onLogout, onSwitchToWatch }) {
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <Play size={14} />
-              <span>Watch Portal</span>
+              <span>TorrentFlow Cinema</span>
             </button>
           )}
 

@@ -11,14 +11,21 @@ export default function App() {
   const [token, setCurrentToken] = useState(getToken());
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [showLogin, setShowLogin] = useState(false);
-  const [viewMode, setViewMode] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    const hasKey = params.has('key') || params.has('hash');
-    const p = window.location.pathname.toLowerCase();
-    const isCinema = p.startsWith('/torrentflowcinema') || p.startsWith('/torrenflowcinema') || p.startsWith('/watch') || p.startsWith('/cinema');
-    return hasKey || isCinema || !getToken() ? 'watch' : 'admin';
-  });
+  const [pathname, setPathname] = useState(() => window.location.pathname.toLowerCase());
+
+  // Listen to browser navigation (back / forward buttons)
+  useEffect(() => {
+    const onLocationChange = () => {
+      setPathname(window.location.pathname.toLowerCase());
+    };
+    window.addEventListener('popstate', onLocationChange);
+    return () => window.removeEventListener('popstate', onLocationChange);
+  }, []);
+
+  const navigateTo = (path) => {
+    window.history.pushState({}, '', path);
+    setPathname(path.toLowerCase());
+  };
 
   useEffect(() => {
     async function verifyAuth() {
@@ -47,16 +54,14 @@ export default function App() {
   const handleLoginSuccess = (newToken, authUser) => {
     setCurrentToken(newToken);
     setUser(authUser);
-    setShowLogin(false);
-    setViewMode('admin');
+    navigateTo('/adminpanel');
   };
 
   const handleLogout = () => {
     setToken(null);
     setCurrentToken(null);
     setUser(null);
-    setShowLogin(false);
-    setViewMode('watch');
+    navigateTo('/adminpanel');
   };
 
   if (loading) {
@@ -74,37 +79,30 @@ export default function App() {
   const movieMatch = window.location.pathname.match(/^\/movies\/([^/]+)$/);
   if (movieMatch) return <MoviePlayer movieId={decodeURIComponent(movieMatch[1])} />;
 
-  // If user clicked Admin Login and is not yet authenticated
-  if (showLogin && (!token || !user)) {
-    return <Login onLoginSuccess={handleLoginSuccess} onCancel={() => setShowLogin(false)} />;
-  }
-
-  // If user is authenticated as Admin and is in admin mode
-  if (token && user && viewMode === 'admin') {
+  // 1. Admin Panel Route (/adminpanel or /admin)
+  const isAdminRoute = pathname.startsWith('/adminpanel') || pathname.startsWith('/admin');
+  if (isAdminRoute) {
+    if (token && user) {
+      return (
+        <Dashboard
+          user={user}
+          onLogout={handleLogout}
+          onSwitchToWatch={() => navigateTo('/cinema')}
+        />
+      );
+    }
     return (
-      <Dashboard
-        user={user}
-        onLogout={handleLogout}
-        onSwitchToWatch={() => {
-          const url = new URL(window.location.href);
-          url.pathname = '/torrentflowcinema';
-          window.history.pushState({}, '', url.toString());
-          setViewMode('watch');
-        }}
+      <Login
+        onLoginSuccess={handleLoginSuccess}
+        onCancel={() => navigateTo('/cinema')}
       />
     );
   }
 
-  // Public Movie Watch Portal (Default view for public and key holders)
+  // 2. Cinema Web Portal Route (/cinema, /torrentflowcinema, /watch, or root /)
   return (
     <WatchPortal
-      onGoToAdmin={() => {
-        if (token && user) {
-          setViewMode('admin');
-        } else {
-          setShowLogin(true);
-        }
-      }}
+      onGoToAdmin={() => navigateTo('/adminpanel')}
     />
   );
 }

@@ -78,7 +78,7 @@ export default function WatchPortal({ onGoToAdmin }) {
     const params = new URLSearchParams(window.location.search);
     const queryKey = params.get('key') || params.get('hash');
     if (queryKey) return queryKey;
-    const pathMatch = window.location.pathname.match(/^\/(?:torrentflowcinema|torrenflowcinema|watch|cinema)(?:\/([a-zA-Z0-9_\-]+))?/i);
+    const pathMatch = window.location.pathname.match(/^\/(?:cinema|torrentflowcinema|torrenflowcinema|watch)(?:\/([a-zA-Z0-9_\-]+))?/i);
     return pathMatch && pathMatch[1] ? pathMatch[1] : '';
   });
   const [movie, setMovie] = useState(null);
@@ -100,11 +100,9 @@ export default function WatchPortal({ onGoToAdmin }) {
       }
       setMovie(movieObj);
 
-      // Keep key in URL and ensure clean pathname
+      // Keep key in URL and ensure clean /cinema pathname
       const url = new URL(window.location.href);
-      if (!url.pathname.toLowerCase().startsWith('/torrentflowcinema') && !url.pathname.toLowerCase().startsWith('/torrenflowcinema')) {
-        url.pathname = '/torrentflowcinema';
-      }
+      url.pathname = '/cinema';
       url.searchParams.set('key', cleanKey);
       window.history.replaceState({}, '', url.toString());
     } catch (err) {
@@ -134,9 +132,7 @@ export default function WatchPortal({ onGoToAdmin }) {
     setKeyInput('');
     setError('');
     const url = new URL(window.location.href);
-    if (!url.pathname.toLowerCase().startsWith('/torrentflowcinema') && !url.pathname.toLowerCase().startsWith('/torrenflowcinema')) {
-      url.pathname = '/torrentflowcinema';
-    }
+    url.pathname = '/cinema';
     url.searchParams.delete('key');
     url.searchParams.delete('hash');
     window.history.replaceState({}, '', url.toString());

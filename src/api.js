@@ -66,6 +66,8 @@ export const api = {
 
   getTorrents: () => request('/torrents'),
 
+  getSystemMetrics: () => request('/system/metrics'),
+
   addMagnet: (magnet) =>
     request('/torrents/magnet', {
       method: 'POST',

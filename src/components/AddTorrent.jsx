@@ -26,8 +26,9 @@ export default function AddTorrent({ onTorrentAdded, onNotify }) {
       setLoading(true);
       const res = await api.addMagnet(magnet.trim());
       setMagnet('');
-      onNotify(`Torrent queued: ${res.torrent.name}`, 'success');
-      if (onTorrentAdded) onTorrentAdded(res.torrent);
+      const torrentName = res?.torrent?.name || 'Torrent';
+      onNotify(`Torrent queued: ${torrentName}`, 'success');
+      if (onTorrentAdded && res?.torrent) onTorrentAdded(res.torrent);
     } catch (err) {
       onNotify(err.message, 'error');
     } finally {
@@ -47,8 +48,9 @@ export default function AddTorrent({ onTorrentAdded, onNotify }) {
       const res = await api.uploadTorrentFile(selectedFile);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
-      onNotify(`Torrent file queued: ${res.torrent.name}`, 'success');
-      if (onTorrentAdded) onTorrentAdded(res.torrent);
+      const torrentName = res?.torrent?.name || selectedFile.name || 'Torrent';
+      onNotify(`Torrent file queued: ${torrentName}`, 'success');
+      if (onTorrentAdded && res?.torrent) onTorrentAdded(res.torrent);
     } catch (err) {
       onNotify(err.message, 'error');
     } finally {

@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client';
-import { getToken } from './api.js';
+import { getToken, getBackendUrl } from './api.js';
 
 let socket = null;
 
@@ -14,8 +14,9 @@ export function connectSocket(token = null, callbacks = {}) {
     socket.disconnect();
   }
 
-  // Local development uses Vite's proxy; Vercel builds target Render directly.
-  const rawApi = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/api\/?$/, '');
+  // Resolve socket endpoint: localStorage backend URL -> VITE_SOCKET_URL -> VITE_API_BASE_URL -> '/'
+  const configuredBackend = getBackendUrl();
+  const rawApi = (configuredBackend || import.meta.env.VITE_API_BASE_URL || '').replace(/\/api\/?$/, '');
   const socketUrl = import.meta.env.VITE_SOCKET_URL || rawApi || '/';
   socket = io(socketUrl, {
     auth: {

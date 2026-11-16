@@ -1,13 +1,27 @@
-// In local development, Vite proxies /api to localhost:3000.
-// In Vercel deployment, VITE_API_BASE_URL is set to your deployed backend (e.g. https://your-backend.onrender.com).
-function resolveApiBaseUrl() {
-  const envUrl = import.meta.env.VITE_API_BASE_URL;
-  if (!envUrl) return '/api';
-  const clean = envUrl.replace(/\/$/, '');
-  return clean.endsWith('/api') ? clean : `${clean}/api`;
+export function getBackendUrl() {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('torrentflow_backend_url');
+    if (saved && saved.trim()) return saved.trim();
+  }
+  return import.meta.env.VITE_API_BASE_URL || '';
 }
 
-export const BASE_URL = resolveApiBaseUrl();
+export function setBackendUrl(url) {
+  if (typeof window !== 'undefined') {
+    if (url && url.trim()) {
+      localStorage.setItem('torrentflow_backend_url', url.trim());
+    } else {
+      localStorage.removeItem('torrentflow_backend_url');
+    }
+  }
+}
+
+export function resolveApiBaseUrl() {
+  const backend = getBackendUrl();
+  if (!backend) return '/api';
+  const clean = backend.replace(/\/$/, '');
+  return clean.endsWith('/api') ? clean : `${clean}/api`;
+}
 
 export function getToken() {
   return localStorage.getItem('torrentflow_token') || '';
@@ -36,10 +50,29 @@ async function request(endpoint, options = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
-    ...options,
-    headers
-  });
+  const baseUrl = resolveApiBaseUrl();
+  let response;
+  try {
+    response = await fetch(`${baseUrl}${endpoint}`, {
+      ...options,
+      headers
+    });
+  } catch (netErr) {
+    throw new Error(
+      `Cannot connect to backend server at ${baseUrl}. Ensure your Oracle Cloud VPS backend is running and accessible (or configure Server Settings).`
+    );
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    const text = await response.text().catch(() => '');
+    if (text.includes('<!doctype') || text.includes('<html')) {
+      throw new Error(
+        'Backend server not reached: received HTML instead of JSON API response. Please set your Oracle Cloud VPS Backend URL in Server Settings (e.g. http://YOUR_VPS_IP:3000).'
+      );
+    }
+    throw new Error(`Server returned non-JSON response (${response.status}): ${text.slice(0, 120)}`);
+  }
 
   const data = await response.json().catch(() => ({}));
 

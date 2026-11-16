@@ -16,9 +16,12 @@ import {
   Play,
   Activity,
   Wifi,
-  ArrowUpDown
+  ArrowUpDown,
+  Settings,
+  Check,
+  X
 } from 'lucide-react';
-import api, { setToken } from '../api';
+import api, { setToken, getBackendUrl, setBackendUrl } from '../api';
 import { connectSocket, disconnectSocket } from '../socket';
 import AddTorrent from './AddTorrent';
 import TorrentList from './TorrentList';
@@ -84,6 +87,10 @@ export default function Dashboard({ user, onLogout, onSwitchToWatch }) {
   const [healthInfo, setHealthInfo] = useState(null);
   const [socketConnected, setSocketConnected] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [showServerModal, setShowServerModal] = useState(false);
+  const [serverUrlInput, setServerUrlInput] = useState(() => getBackendUrl());
+  const [testingServer, setTestingServer] = useState(false);
+  const [serverStatusMsg, setServerStatusMsg] = useState('');
 
   const addToast = (message, type = 'info') => {
     const id = Date.now() + Math.random();
@@ -128,6 +135,27 @@ export default function Dashboard({ user, onLogout, onSwitchToWatch }) {
       }
     } catch (err) {
       // Ignore health poll errors
+    }
+  };
+
+  const handleSaveServerUrl = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    try {
+      setTestingServer(true);
+      setServerStatusMsg('');
+      setBackendUrl(serverUrlInput);
+      const h = await api.getHealth();
+      setHealthInfo(h);
+      setServerStatusMsg('Connected successfully to backend server!');
+      addToast('Backend server updated & connected!', 'success');
+      connectSocket();
+      fetchTorrents();
+      fetchMetrics();
+    } catch (err) {
+      setServerStatusMsg(`Connection failed: ${err.message}`);
+      addToast(`Connection failed: ${err.message}`, 'error');
+    } finally {
+      setTestingServer(false);
     }
   };
 
@@ -235,10 +263,21 @@ export default function Dashboard({ user, onLogout, onSwitchToWatch }) {
         </div>
 
         <div className="nav-actions">
-          <div className="socket-badge">
+          <div className="socket-badge" onClick={() => setShowServerModal(true)} style={{ cursor: 'pointer' }} title="Click to view/change server address">
             <span className={`status-dot ${socketConnected ? 'online' : 'offline'}`} />
             <span>{socketConnected ? 'Realtime Connected' : 'Connecting...'}</span>
           </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setShowServerModal(true)}
+            title="Configure Backend Server Address (Oracle Cloud VPS)"
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Server size={14} />
+            <span>Server</span>
+          </button>
 
           {onSwitchToWatch && (
             <button
@@ -688,6 +727,95 @@ export default function Dashboard({ user, onLogout, onSwitchToWatch }) {
           </div>
         )}
       </main>
+
+      {/* Backend Server Configuration Modal */}
+      {showServerModal && (
+        <div className="modal-overlay" onClick={() => setShowServerModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px', width: '90%' }}>
+            <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Server size={20} color="var(--color-primary)" />
+                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Backend Server Connection</h3>
+              </div>
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setShowServerModal(false)}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem', lineHeight: '1.4' }}>
+              Specify the address of your TorrentFlow Backend (e.g. your Oracle Cloud VPS public IP).
+            </p>
+
+            <form onSubmit={handleSaveServerUrl}>
+              <div className="form-group" style={{ marginBottom: '1rem' }}>
+                <label className="form-label" style={{ fontSize: '0.8rem', marginBottom: '0.4rem', display: 'block' }}>
+                  Backend Server URL
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="http://YOUR_ORACLE_IP:3000"
+                  value={serverUrlInput}
+                  onChange={(e) => setServerUrlInput(e.target.value)}
+                  style={{ width: '100%', fontSize: '0.85rem', padding: '0.55rem 0.75rem' }}
+                />
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '4px', display: 'block' }}>
+                  Leave blank to use the default relative <code>/api</code> route.
+                </span>
+              </div>
+
+              {serverStatusMsg && (
+                <div
+                  style={{
+                    padding: '0.6rem 0.8rem',
+                    borderRadius: '6px',
+                    fontSize: '0.8rem',
+                    marginBottom: '1rem',
+                    background: serverStatusMsg.includes('success') ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                    color: serverStatusMsg.includes('success') ? 'var(--color-success)' : 'var(--color-danger)',
+                    border: `1px solid ${serverStatusMsg.includes('success') ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
+                  }}
+                >
+                  {serverStatusMsg}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowServerModal(false)}
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={testingServer}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {testingServer ? (
+                    <>
+                      <span className="spin">⏳</span>
+                      <span>Testing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      <span>Test & Save Connection</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Floating Toast Alerts */}
       <div className="toast-container">

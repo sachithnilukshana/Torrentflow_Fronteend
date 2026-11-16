@@ -1,12 +1,22 @@
 import React, { useState } from 'react';
-import { Shield, Lock, User, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
-import api, { setToken } from '../api';
+import { Shield, Lock, User, ArrowRight, AlertCircle, Loader2, Server, Check } from 'lucide-react';
+import api, { setToken, getBackendUrl, setBackendUrl } from '../api';
 
 export default function Login({ onLoginSuccess, onCancel }) {
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('Sachith');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [customServerUrl, setCustomServerUrl] = useState(() => getBackendUrl());
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const handleSaveServer = (e) => {
+    e.preventDefault();
+    setBackendUrl(customServerUrl);
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2500);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -114,6 +124,58 @@ export default function Login({ onLoginSuccess, onCancel }) {
               </>
             )}
           </button>
+
+          <div style={{ marginTop: '1.25rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '0.85rem' }}>
+            <button
+              type="button"
+              onClick={() => setShowServerConfig((prev) => !prev)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-dim)',
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                margin: '0 auto'
+              }}
+            >
+              <Server size={14} />
+              <span>{showServerConfig ? 'Hide Server Connection' : 'Oracle Cloud VPS / Backend Settings'}</span>
+            </button>
+
+            {showServerConfig && (
+              <div style={{ marginTop: '0.75rem', background: 'rgba(0, 0, 0, 0.25)', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <label className="form-label" style={{ fontSize: '0.75rem', marginBottom: '0.35rem' }}>
+                  Backend Server URL (e.g. Oracle Cloud VPS IP)
+                </label>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="http://YOUR_ORACLE_IP:3000"
+                    value={customServerUrl}
+                    onChange={(e) => setCustomServerUrl(e.target.value)}
+                    style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem', flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleSaveServer}
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    {savedNotice ? <Check size={14} color="var(--color-success)" /> : 'Save'}
+                  </button>
+                </div>
+                {savedNotice && (
+                  <span style={{ fontSize: '0.72rem', color: 'var(--color-success)', marginTop: '4px', display: 'block' }}>
+                    Server URL saved to browser!
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
 
           {onCancel && (
             <button
